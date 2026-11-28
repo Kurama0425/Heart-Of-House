@@ -15,3 +15,5 @@ No current inspected PR head is red. These checks do not prove Sean's installed 
 ## 2026-11-28
 
 Inspected main a2041e2 and latest heads of PRs #9–#12; all four current PR workflow runs passed before this change. Added browser failure/retry regression to PR #12: malformed HTTP-200 HTML must not clear an ingredient draft or show a saved record. Retry uses the real API/PostgreSQL. No tests skipped or schema/data changes. New revision CI pending; next step verify full workflow before advancing CSV import UI.
+
+Verification: full Kitchen checks passed on 00cfa5d, including the new malformed-save/retry browser regression and real PostgreSQL workflow: https://github.com/Kurama0425/Heart-Of-House/actions/runs/46186227030. Local five frontend tests, TypeScript/Vite build and diff check passed. This result-recording follow-up changes documentation only.
