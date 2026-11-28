@@ -13,6 +13,16 @@ test('kitchen, ingredient, recipe and shift workflows persist', async ({ page })
   await ingredients.getByLabel('Purchase unit', { exact: true }).fill('lb');
   await ingredients.getByLabel('Purchase quantity').fill('25');
   await ingredients.getByLabel('Purchase price ($, optional)').fill('18.50');
+  await page.route('**/ingredients', async route => {
+    if (route.request().method() === 'POST') {
+      await route.fulfill({ status: 200, contentType: 'text/html', body: '<html>Unexpected gateway page</html>' });
+    } else { await route.continue(); }
+  }, { times: 1 });
+  await ingredients.getByRole('button', { name: 'Save ingredient' }).click();
+  await expect(ingredients.getByRole('alert')).toContainText('Unexpected API response');
+  await expect(ingredients.getByLabel('Name', { exact: true })).toHaveValue('Flour');
+  await expect(ingredients.getByRole('cell', { name: 'Flour', exact: true })).toHaveCount(0);
+  await expect(ingredients.getByText('Ingredient saved.', { exact: true })).toHaveCount(0);
   await ingredients.getByRole('button', { name: 'Save ingredient' }).click();
   await expect(ingredients.getByRole('cell', { name: 'Flour', exact: true })).toBeVisible();
   const recipes = page.locator('#recipes');
