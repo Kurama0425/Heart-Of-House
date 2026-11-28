@@ -11,3 +11,7 @@ Evidence:
 - PR #11 latest head 6f0812b: https://github.com/Kurama0425/Heart-Of-House/actions/runs/45727363365
 
 No current inspected PR head is red. These checks do not prove Sean's installed database/runtime or hosted security. Documentation follow-up triggers a fresh CI run; implementation verification above applies to 7eb4827. No PR merged. Next: CSV preview/confirm frontend using the existing API contract after maintaining green checks.
+
+## 2026-11-28
+
+Inspected main a2041e2 and latest heads of PRs #9–#12; all four current PR workflow runs passed before this change. Added browser failure/retry regression to PR #12: malformed HTTP-200 HTML must not clear an ingredient draft or show a saved record. Retry uses the real API/PostgreSQL. No tests skipped or schema/data changes. New revision CI pending; next step verify full workflow before advancing CSV import UI.
