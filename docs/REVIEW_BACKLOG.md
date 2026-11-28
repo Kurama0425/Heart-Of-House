@@ -24,3 +24,5 @@
 - FIXED in PR #12 (awaiting merge): malformed HTTP-200 JSON responses previously entered success paths; request helper now rejects them. Five frontend tests and full Kitchen checks passed at 7eb4827: https://github.com/Kurama0425/Heart-Of-House/actions/runs/45887885172.
 - Verified current open heads: PR #9 5cd6db3, PR #10 1c260e9, PR #11 6f0812b all have passing Kitchen checks. Historical failed browser runs were superseded; no test skips introduced.
 - PR #8 is merged. CSV import UI, archive controls and template editing remain unfinished; backend endpoints exist. Keep hosted operational data blocked pending authentication/authorization.
+
+- November 28: PR #12 adds browser regression for a malformed HTTP-200 ingredient save: show error, retain form, add no fake row/success, retry successfully. Full revision CI pending.
