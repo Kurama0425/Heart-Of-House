@@ -18,3 +18,5 @@
 | OPEN | Frontend exposes only older create/edit controls | Add import, archive and template editing screens using FRONTEND_HANDOFF.md |
 | OPEN | Preview/receipt retention has no cleanup policy | Keep local; decide retention before hosted operation |
 | DEFERRED | Legacy migrations contain indexes redundant with UNIQUE indexes | Harmless for local use; remove later with a small reviewed migration after checking query plans |
+
+- November 29: added focused browser regression for failed prep completion rollback, accurate progress, unchanged stored state after reload and successful persisted retry. Existing production rollback code retained. New revision CI pending.
