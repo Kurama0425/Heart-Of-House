@@ -9,3 +9,5 @@ Full CI passed on 8ca6baf: https://github.com/Kurama0425/Heart-Of-House/actions/
 ## 2026-11-30
 
 Inspected unchanged main a2041e2, roadmap/review backlog, open PRs #9–#13 and their actual current heads; all five have passing Kitchen checks, no current failure to repair. Extended PR #13 with isolated checklist completion failure coverage: 503 must restore unchecked/progress state, reload must show no saved false success, successful retry must persist after reload. Local four frontend tests and TypeScript/Vite build passed; diff check clean. No test skips or data/schema changes. New revision CI pending. Next: CSV import UI; integration must reconcile development logs from PR #12/#13.
+
+Verification: full Kitchen checks passed on 9d391e7: https://github.com/Kurama0425/Heart-Of-House/actions/runs/46506130239 including PostgreSQL, migrations/seeds, builds and three Chromium workflows. This follow-up records the result only.
