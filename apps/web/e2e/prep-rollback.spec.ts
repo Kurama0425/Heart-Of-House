@@ -14,7 +14,7 @@ test('failed prep completion rolls back and retries without losing wording', asy
   await page.route('**/prep-lists/tasks/*', route => route.fulfill({
     status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Temporary save failure' })
   }), { times: 1 });
-  await task.check();
+  await task.click();
   await expect(prep.getByRole('alert')).toContainText('Temporary save failure');
   await expect(task).not.toBeChecked();
   await expect(task).toBeEnabled();
