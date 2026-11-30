@@ -20,3 +20,5 @@
 | DEFERRED | Legacy migrations contain indexes redundant with UNIQUE indexes | Harmless for local use; remove later with a small reviewed migration after checking query plans |
 
 - November 29: added focused browser regression for failed prep completion rollback, accurate progress, unchanged stored state after reload and successful persisted retry. Existing production rollback code retained. New revision CI pending.
+
+- November 30: added checklist completion 503 rollback/progress/reload/retry regression alongside prep coverage in PR #13. No production or schema change; new revision CI pending.
