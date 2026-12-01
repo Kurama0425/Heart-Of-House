@@ -16,6 +16,8 @@ export function PrepLists({ apiUrl, restaurantId }: { apiUrl: string; restaurant
   const [title, setTitle] = useState("Daily Prep");
   const [taskText, setTaskText] = useState("");
   const [prepList, setPrepList] = useState<PrepList | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadRevision, setLoadRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -27,13 +29,13 @@ export function PrepLists({ apiUrl, restaurantId }: { apiUrl: string; restaurant
   useEffect(() => {
     if (!restaurantId) { setPrepList(null); return; }
     let active = true;
-    setLoading(true); setError(""); setPrepList(null); setEditing(null);
+    setLoading(true); setLoadFailed(false); setError(""); setPrepList(null); setEditing(null);
     request(`${apiUrl}/api/v1/restaurants/${restaurantId}/prep-lists?date=${date}`)
       .then(data => { if (active) setPrepList(data.prep_list); })
-      .catch(error => { if (active) setError(error.message); })
+      .catch(error => { if (active) { setError(error.message); setLoadFailed(true); } })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [apiUrl, restaurantId, date]);
+  }, [apiUrl, restaurantId, date, loadRevision]);
 
   async function createList(event: FormEvent) {
     event.preventDefault(); if (mutationPending.current) return; mutationPending.current = true; setSaving(true); setError("");
@@ -90,7 +92,7 @@ export function PrepLists({ apiUrl, restaurantId }: { apiUrl: string; restaurant
       <label>Prep date <input type="date" value={date} disabled={saving} onChange={event => setDate(event.target.value)} /></label>
     </div>
     {error && <p role="alert">{error}</p>}
-    {loading ? <p role="status">Loading prep list…</p> : !prepList ?
+    {loading ? <p role="status">Loading prep list…</p> : loadFailed ? <div><p>Unable to load this day’s prep. Retry before creating a list.</p><button type="button" onClick={() => setLoadRevision(current => current + 1)}>Retry prep load</button></div> : !prepList ?
       <form className="prep-form" onSubmit={createList}>
         <fieldset disabled={!restaurantId || saving}>
           <legend>Create this day’s list</legend>
