@@ -27,12 +27,13 @@ test('failed prep completion rolls back and retries without losing wording', asy
   await expect(prep.getByText('1 / 1 done', { exact: true })).toBeVisible();
   await page.reload();
   await expect(task).toBeChecked();
-  await page.route('**/prep-lists?date=*', route => route.fulfill({
+  await page.route(url => url.pathname.endsWith('/prep-lists') && url.searchParams.has('date'), route => route.fulfill({
     status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Prep temporarily unavailable' })
-  }), { times: 1 });
+  }));
   await page.reload();
   await expect(prep.getByRole('alert')).toContainText('Prep temporarily unavailable');
   await expect(prep.getByRole('button', { name: 'Create prep list', exact: true })).toHaveCount(0);
+  await page.unrouteAll();
   await prep.getByRole('button', { name: 'Retry prep load', exact: true }).click();
   await expect(task).toBeChecked();
   await expect(prep.getByRole('alert')).toHaveCount(0);
