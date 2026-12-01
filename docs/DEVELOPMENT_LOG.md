@@ -13,3 +13,7 @@ Inspected unchanged main a2041e2, roadmap/review backlog, open PRs #9–#13 and 
 Verification: full Kitchen checks passed on 9d391e7: https://github.com/Kurama0425/Heart-Of-House/actions/runs/46506130239 including PostgreSQL, migrations/seeds, builds and three Chromium workflows. This follow-up records the result only.
 
 Follow-up diagnosis: run 46506453323 failed in prep-rollback.spec.ts:17 because Playwright check() requires a checked final state while the intentionally failed save can already have rolled back. Changed only the failing-save action to click(); explicit unchecked, error, progress and database assertions remain. Successful retry still uses check(). No assertion removed. Checklist regression passed in that run. New head CI pending.
+
+## 2026-12-01
+
+Inspected main a2041e2, roadmap/backlog and current open heads #9–#13; all have successful CI. Fixed a real prep failure-state issue: a failed GET no longer presents list creation as if no list exists. Separate load-failure state and Retry prep load action preserve the distinction; normal empty-day creation remains available after successful GET. Browser regression injects one GET 503 then retries against PostgreSQL and verifies the existing completed task. Four local frontend tests, TypeScript/Vite build and diff check passed. No data/schema changes. Full revision CI pending. Next: verify recovery path, then CSV import UI.
