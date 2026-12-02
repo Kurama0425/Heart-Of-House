@@ -23,3 +23,5 @@ Verification: run 46734492332 initially failed because one-shot GET interception
 ## 2026-12-02
 
 Inspected main a2041e2, roadmap/backlog, all five current PR heads #9–#13 and PR #13 discussion (no comments); all inspected current heads green. Added a gated-request browser regression to PR #13 verifying pending prep PATCH disables date/checkbox/edit controls, issues one write, restores controls after server response and persists completion after reload. No sleeps in test, no test skipping or production/schema changes. Four local frontend tests, TypeScript/Vite build and diff check passed. New revision CI pending. Next: verify guard coverage, then CSV import UI. Main checks remain indirectly covered by branch workflows; installed runtime not verified.
+
+Full Kitchen checks passed on 6be3b6f: https://github.com/Kurama0425/Heart-Of-House/actions/runs/46964355277 including real PostgreSQL, repeated migrations/seeds, builds and four Chromium workflows. This follow-up only records that result.
