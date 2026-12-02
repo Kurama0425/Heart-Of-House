@@ -24,3 +24,5 @@
 - November 30: added checklist completion 503 rollback/progress/reload/retry regression alongside prep coverage in PR #13. No production or schema change; new revision CI pending.
 
 - December 1: fixed failed prep GET being displayed as an empty day with a create form. A failed load now offers explicit retry and blocks list creation until a successful read. Browser regression verifies recovery of an existing checked task. Revision CI pending.
+
+- December 2: added deterministic pending-save browser regression: hold prep PATCH, verify date/task/edit controls disabled, one write, controls restored and completion durable. No production changes; new revision CI pending.
