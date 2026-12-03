@@ -18,3 +18,5 @@
 | OPEN | Frontend exposes only older create/edit controls | Add import, archive and template editing screens using FRONTEND_HANDOFF.md |
 | OPEN | Preview/receipt retention has no cleanup policy | Keep local; decide retention before hosted operation |
 | DEFERRED | Legacy migrations contain indexes redundant with UNIQUE indexes | Harmless for local use; remove later with a small reviewed migration after checking query plans |
+
+- December 3: fixed positive ingredient unit costs below $0.0001 displaying as $0.00. Display now uses <$0.0001, consistent with recipe costing; actual quantity/price/calculation values remain unchanged. Regression covers threshold, zero and unknown. CI pending.
