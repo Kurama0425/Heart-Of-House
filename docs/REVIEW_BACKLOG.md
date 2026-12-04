@@ -20,3 +20,5 @@
 | DEFERRED | Legacy migrations contain indexes redundant with UNIQUE indexes | Harmless for local use; remove later with a small reviewed migration after checking query plans |
 
 - December 3: fixed positive ingredient unit costs below $0.0001 displaying as $0.00. Display now uses <$0.0001, consistent with recipe costing; actual quantity/price/calculation values remain unchanged. Regression covers threshold, zero and unknown. CI pending.
+
+- December 4: added real browser coverage for tiny-positive, free and unknown ingredient unit costs in live preview, saved catalog and reload. PR #14 remains separate from unpriced filter PR #10. New revision CI pending.
