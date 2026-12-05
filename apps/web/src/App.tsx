@@ -3,6 +3,7 @@ import { RestaurantSetup } from "./RestaurantSetup";
 import { Recipes } from "./Recipes";
 import { Ingredients } from "./Ingredients";
 import { PrepLists } from "./PrepLists";
+import { ImportHistory } from "./ImportHistory";
 import { Checklists } from "./Checklists";
 
 type HealthState = "checking" | "connected" | "offline";
@@ -102,6 +103,7 @@ function App() {
           <a className="nav-link" href="#recipes">
             Recipes
           </a>
+          <a className="nav-link" href="#import-history">Import history</a>
           <a className="nav-link" href="#prep">
             Prep
           </a>
@@ -188,6 +190,7 @@ function App() {
         {restaurantId && <div key={restaurantId}>
           <Ingredients apiUrl={apiUrl} restaurantId={restaurantId} onSaved={() => setCatalogRevision(current => current + 1)} />
           <Recipes apiUrl={apiUrl} restaurantId={restaurantId} catalogRevision={catalogRevision} />
+          <ImportHistory apiUrl={apiUrl} restaurantId={restaurantId} />
           <PrepLists apiUrl={apiUrl} restaurantId={restaurantId} />
           <Checklists apiUrl={apiUrl} restaurantId={restaurantId} />
         </div>}

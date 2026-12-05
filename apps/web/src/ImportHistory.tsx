@@ -1,0 +1,49 @@
+import { useEffect, useState } from "react";
+import { request } from "./request";
+
+type Receipt = {
+  imported_ingredients: number; imported_recipes: number; skipped_ingredients: number;
+  ingredients: { ingredient_id: string; name: string }[];
+  recipes: { recipe_id: string; name: string }[];
+};
+type Batch = {
+  import_id: string; status: string; created_at: string; expires_at: string;
+  committed_at: string | null; summary: Receipt | null;
+};
+
+export function ImportHistory({ apiUrl, restaurantId }: { apiUrl: string; restaurantId: string }) {
+  const [batches, setBatches] = useState<Batch[]>([]);
+  const [revision, setRevision] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    setLoading(true); setError(""); setBatches([]);
+    request(`${apiUrl}/api/v1/restaurants/${restaurantId}/imports`, { signal: controller.signal })
+      .then(data => {
+        if (!Array.isArray(data.imports)) throw new Error("Unexpected import history response");
+        if (active) setBatches(data.imports);
+      })
+      .catch(error => { if (active) setError(error instanceof Error ? error.message : "Unable to load imports"); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; controller.abort(); };
+  }, [apiUrl, restaurantId, revision]);
+  return <section id="import-history" className="ingredient-panel" aria-labelledby="import-history-heading">
+    <p className="eyebrow">Recipe binder</p><h2 id="import-history-heading">Import history</h2>
+    <p>Latest 100 saved previews and receipts for this kitchen. Previews do not add ingredients or recipes.</p>
+    <button type="button" disabled={loading} onClick={() => setRevision(current => current + 1)}>Refresh import history</button>
+    {loading ? <p role="status">Loading import history…</p> : error ? <p role="alert">{error}</p> : !batches.length ? <p>No imports recorded for this kitchen.</p> :
+      <ul>{batches.map(batch => <li key={batch.import_id}>
+        <details><summary>{batch.status === "committed" ? "Imported" : "Preview"} · {new Date(batch.created_at).toLocaleString()}</summary>
+          <p>Reference: {batch.import_id}</p>
+          {batch.status !== "committed" && <p>Preview expires: {new Date(batch.expires_at).toLocaleString()}. No kitchen records saved by this preview.</p>}
+          {batch.summary && <>
+            <p>{batch.summary.imported_ingredients} ingredients imported · {batch.summary.imported_recipes} recipes imported · {batch.summary.skipped_ingredients} ingredient rows skipped</p>
+            <ul>{batch.summary.ingredients.map(item => <li key={item.ingredient_id}>Ingredient: {item.name}</li>)}
+              {batch.summary.recipes.map(item => <li key={item.recipe_id}>Recipe: {item.name}</li>)}</ul>
+          </>}
+        </details>
+      </li>)}</ul>}
+  </section>;
+}
