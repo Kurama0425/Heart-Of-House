@@ -3,6 +3,7 @@ import { RestaurantSetup } from "./RestaurantSetup";
 import { Recipes } from "./Recipes";
 import { Ingredients } from "./Ingredients";
 import { PrepLists } from "./PrepLists";
+import { ImportPreview } from "./ImportPreview";
 import { ImportHistory } from "./ImportHistory";
 import { Checklists } from "./Checklists";
 
@@ -46,6 +47,7 @@ const apiUrl =
 
 function App() {
   const [restaurantId, setRestaurantId] = useState("");
+  const [importRevision, setImportRevision] = useState(0);
   const [catalogRevision, setCatalogRevision] = useState(0);
   const [restaurantRevision, setRestaurantRevision] = useState(0);
   const [health, setHealth] = useState<HealthState>("checking");
@@ -103,6 +105,7 @@ function App() {
           <a className="nav-link" href="#recipes">
             Recipes
           </a>
+          <a className="nav-link" href="#import-preview">CSV preview</a>
           <a className="nav-link" href="#import-history">Import history</a>
           <a className="nav-link" href="#prep">
             Prep
@@ -190,7 +193,8 @@ function App() {
         {restaurantId && <div key={restaurantId}>
           <Ingredients apiUrl={apiUrl} restaurantId={restaurantId} onSaved={() => setCatalogRevision(current => current + 1)} />
           <Recipes apiUrl={apiUrl} restaurantId={restaurantId} catalogRevision={catalogRevision} />
-          <ImportHistory apiUrl={apiUrl} restaurantId={restaurantId} />
+          <ImportPreview apiUrl={apiUrl} restaurantId={restaurantId} onPreviewed={() => setImportRevision(current => current + 1)} />
+          <ImportHistory apiUrl={apiUrl} restaurantId={restaurantId} revision={importRevision} />
           <PrepLists apiUrl={apiUrl} restaurantId={restaurantId} />
           <Checklists apiUrl={apiUrl} restaurantId={restaurantId} />
         </div>}
