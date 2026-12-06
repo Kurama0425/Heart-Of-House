@@ -20,3 +20,4 @@
 | DEFERRED | Legacy migrations contain indexes redundant with UNIQUE indexes | Harmless for local use; remove later with a small reviewed migration after checking query plans |
 
 - December 5: added read-only import history UI for latest 100 plans/receipts with explicit refresh, preview/committed distinction, receipt counts/names and load-error retry. Upload/preview/confirm UI still unfinished. CI pending.
+| IN REVIEW | CSV files could not be checked from the kitchen dashboard | PR #15 now reads ingredient/recipe CSV files and renders server preview errors/warnings, planned purchases, original/costing measures and skipped rows; preview-only, explicit confirmation remains next |
