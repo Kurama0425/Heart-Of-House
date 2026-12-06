@@ -11,9 +11,9 @@ type Batch = {
   committed_at: string | null; summary: Receipt | null;
 };
 
-export function ImportHistory({ apiUrl, restaurantId }: { apiUrl: string; restaurantId: string }) {
+export function ImportHistory({ apiUrl, restaurantId, revision = 0 }: { apiUrl: string; restaurantId: string; revision?: number }) {
   const [batches, setBatches] = useState<Batch[]>([]);
-  const [revision, setRevision] = useState(0);
+  const [refresh, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -28,7 +28,7 @@ export function ImportHistory({ apiUrl, restaurantId }: { apiUrl: string; restau
       .catch(error => { if (active) setError(error instanceof Error ? error.message : "Unable to load imports"); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; controller.abort(); };
-  }, [apiUrl, restaurantId, revision]);
+  }, [apiUrl, restaurantId, revision, refresh]);
   return <section id="import-history" className="ingredient-panel" aria-labelledby="import-history-heading">
     <p className="eyebrow">Recipe binder</p><h2 id="import-history-heading">Import history</h2>
     <p>Latest 100 saved previews and receipts for this kitchen. Previews do not add ingredients or recipes.</p>
