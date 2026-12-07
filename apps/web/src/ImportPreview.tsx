@@ -1,5 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { request } from "./request";
+import { commitImport, ImportConflict, isImportReceipt } from "./importCommit";
+import type { ImportReceipt } from "./importCommit";
 
 type Problem = { file: string; row: number | null; code: string; message: string };
 type Plan = {
@@ -11,9 +13,16 @@ type Plan = {
 };
 type Result = { import_id: string | null; status: string; can_commit?: boolean; expires_at?: string; preview?: Plan };
 
-export function ImportPreview({ apiUrl, restaurantId, onPreviewed }: {
-  apiUrl: string; restaurantId: string; onPreviewed: () => void;
+export function ImportPreview({ apiUrl, restaurantId, onPreviewed, onImported }: {
+  apiUrl: string; restaurantId: string; onPreviewed: () => void; onImported: () => void;
 }) {
+  const storageKey = `hoh:pending-import:${apiUrl}:${restaurantId}`;
+  const [commitId, setCommitId] = useState(() => {
+    try { const id = localStorage.getItem(storageKey) ?? ""; return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : ""; }
+    catch { return ""; }
+  });
+  const [receipt, setReceipt] = useState<ImportReceipt | null>(null);
+  const [needsPreview, setNeedsPreview] = useState(false);
   const [ingredients, setIngredients] = useState<File | null>(null);
   const [recipes, setRecipes] = useState<File | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -22,11 +31,12 @@ export function ImportPreview({ apiUrl, restaurantId, onPreviewed }: {
   const generation = useRef(0);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => { generation.current++; controller.current?.abort(); }, [apiUrl, restaurantId]);
-  function changed() { generation.current++; setResult(null); setError(""); }
+  function changed() { generation.current++; setResult(null); setReceipt(null); setNeedsPreview(false); setError(""); }
   async function preview(event: FormEvent) {
     event.preventDefault();
+    if (pending || commitId) return;
     const current = ++generation.current;
-    setPending(true); setError(""); setResult(null);
+    setPending(true); setError(""); setResult(null); setReceipt(null); setNeedsPreview(false);
     const abort = new AbortController(); controller.current = abort;
     try {
       const files = [ingredients, recipes].filter((file): file is File => file !== null);
@@ -40,12 +50,41 @@ export function ImportPreview({ apiUrl, restaurantId, onPreviewed }: {
       const data = await request(`${apiUrl}/api/v1/restaurants/${restaurantId}/imports/preview`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: abort.signal
       }) as Result;
-      if (data.status !== "committed" && (!data.preview || !Array.isArray(data.preview.errors) || !Array.isArray(data.preview.warnings))) {
+      if (data.status !== "committed" && (!data.preview || !Array.isArray(data.preview.errors) || !Array.isArray(data.preview.warnings) || !Array.isArray(data.preview.ingredients) || !Array.isArray(data.preview.recipes))) {
         throw new Error("Unexpected CSV preview response. Retry the preview.");
       }
-      if (current === generation.current) { setResult(data); onPreviewed(); }
+      if (data.status === "committed" && !isImportReceipt(data)) throw new Error("Import receipt is incomplete. Refresh import history.");
+      if (current === generation.current) {
+        if (isImportReceipt(data)) { setReceipt(data); onImported(); }
+        else { setResult(data); onPreviewed(); }
+      }
     } catch (failure) {
       if (current === generation.current) setError(failure instanceof Error ? failure.message : "Unable to preview CSV files");
+    } finally { if (current === generation.current) setPending(false); }
+  }
+  function forgetPending(id: string) {
+    try { if (localStorage.getItem(storageKey) === id) localStorage.removeItem(storageKey); } catch { /* Retrying a stored receipt remains idempotent. */ }
+  }
+  async function confirm() {
+    if (pending) return;
+    const id = commitId || (result?.can_commit === true && !result.preview?.errors.length && !needsPreview ? result.import_id : null);
+    if (!id) return;
+    const current = ++generation.current;
+    const abort = new AbortController(); controller.current = abort;
+    setPending(true); setError("");
+    try {
+      // Persist before sending: reload/kitchen switches can recover the same ID.
+      try { localStorage.setItem(storageKey, id); }
+      catch { throw new Error("Unable to remember this import reference. Enable browser storage before confirming."); }
+      setCommitId(id);
+      const saved = await commitImport(`${apiUrl}/api/v1/restaurants/${restaurantId}/imports/${id}/commit`, abort.signal);
+      forgetPending(id);
+      if (current === generation.current) { setReceipt(saved); setResult(null); setCommitId(""); onImported(); }
+    } catch (failure) {
+      if (current === generation.current) {
+        if (failure instanceof ImportConflict) { forgetPending(id); setCommitId(""); setNeedsPreview(true); }
+        setError(failure instanceof Error ? failure.message : "Confirmation unavailable. Retry the same import reference.");
+      }
     } finally { if (current === generation.current) setPending(false); }
   }
   function problems(items: Problem[], label: string) {
@@ -55,23 +94,31 @@ export function ImportPreview({ apiUrl, restaurantId, onPreviewed }: {
   }
   return <section id="import-preview" className="ingredient-panel" aria-labelledby="import-preview-heading">
     <p className="eyebrow">Recipe binder</p><h2 id="import-preview-heading">Preview CSV import</h2>
-    <p>Check ingredient purchases and recipe measurements before importing. This screen saves a preview only; it never adds kitchen records.</p>
+    <p>Check ingredient purchases and recipe measurements, then choose Confirm import to add the reviewed records. Previewing alone adds no kitchen records.</p>
     <p>Choose either or both UTF-8 CSV files, up to 750,000 bytes each. Blank purchase prices mean unknown; 0 means free. Names match without case or extra spaces. Existing purchases are never overwritten.</p>
     <details><summary>CSV column guide</summary>
       <p>Ingredients (up to 1,000 rows): <code>name,purchase_unit,purchase_quantity,purchase_price</code></p>
       <p>Recipes (up to 5,000 ingredient rows, 200 recipes): <code>recipe_name,instructions,yield_quantity,yield_unit,ingredient_name,quantity,unit</code></p>
       <p>Repeat recipe details on each ingredient row. Use decimal quantities; fractions and incompatible units are reported for correction. Photos, PDFs and Excel workbooks are not supported.</p>
     </details>
-    <form onSubmit={preview}><fieldset disabled={pending}>
+    <form onSubmit={preview}><fieldset disabled={pending || !!commitId}>
       <legend>Choose CSV files</legend>
       <label>Ingredient CSV <input type="file" accept=".csv,text/csv" onChange={event => { changed(); setIngredients(event.target.files?.[0] ?? null); }} /></label>
       <label>Recipe CSV <input type="file" accept=".csv,text/csv" onChange={event => { changed(); setRecipes(event.target.files?.[0] ?? null); }} /></label>
       <button type="submit" disabled={!ingredients && !recipes}>{pending ? "Previewing…" : "Preview files"}</button>
     </fieldset></form>
     {error && <p role="alert">{error}</p>}
-    {result?.status === "committed" && <p role="status">These files were already imported. Review their saved receipt in import history. No duplicate records were added.</p>}
+    {commitId && <p role="status">Confirmation needs checking for reference {commitId}. Retry this same reference to retrieve its receipt or complete the import. Keep these files unchanged until resolved.</p>}
+    {commitId && <button type="button" disabled={pending} onClick={confirm}>{pending ? "Confirming…" : "Retry confirmation"}</button>}
+    {receipt && <div aria-label="Import receipt"><h3>Import receipt</h3><p role="status">Import confirmed. These records are saved; retrying the same files will not add duplicates.</p>
+      <p>Receipt reference: {receipt.import_id}</p>
+      <p>{receipt.summary.imported_ingredients} ingredients imported · {receipt.summary.imported_recipes} recipes imported · {receipt.summary.skipped_ingredients} ingredient rows skipped</p>
+      <ul>{receipt.summary.ingredients.map(item => <li key={item.ingredient_id}>Ingredient: {item.name} · ID {item.ingredient_id}</li>)}
+        {receipt.summary.recipes.map(item => <li key={item.recipe_id}>Recipe: {item.name} · ID {item.recipe_id}</li>)}</ul>
+      {problems(receipt.summary.warnings, "Receipt warnings")}
+    </div>}
     {result?.preview && <div aria-label="CSV preview result">
-      <p role="status">{result.can_commit === true && !result.preview.errors.length ? "Preview ready for review. No kitchen records added." : "Preview has errors. Correct the files and preview again."}</p>
+      <p role="status">{commitId ? "Reviewed preview. Check the confirmation outcome above." : needsPreview ? "A fresh preview is required before confirmation." : result.can_commit === true && !result.preview.errors.length ? "Preview ready for review. No kitchen records added." : "Preview has errors. Correct the files and preview again."}</p>
       {result.import_id && <p>Preview reference: {result.import_id}</p>}
       {result.expires_at && <p>Expires: {new Date(result.expires_at).toLocaleString()}. Catalog changes may require a new preview.</p>}
       {problems(result.preview.errors, "Errors")}{problems(result.preview.warnings, "Warnings")}
@@ -85,7 +132,10 @@ export function ImportPreview({ apiUrl, restaurantId, onPreviewed }: {
           {line.ingredient_name}: original {line.original_quantity} {line.original_unit} · for costing {line.quantity} {line.unit}
         </li>)}</ul>
       </article>)}
-      <p>Import confirmation is not available on this screen yet. Keep the source files; previewing does not import them.</p>
+      {result.status === "preview" && result.can_commit === true && !!result.import_id && !result.preview.errors.length && !needsPreview && !commitId && <>
+        <p>Confirming saves this whole batch together. Review warnings and measurements above first. If the catalog changed or this preview expired, request a fresh preview.</p>
+        <button type="button" disabled={pending} onClick={confirm}>{pending ? "Confirming…" : "Confirm import"}</button>
+      </>}
     </div>}
   </section>;
 }

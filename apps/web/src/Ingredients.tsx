@@ -4,7 +4,7 @@ import { formatIngredientUnitCost } from "./ingredientCost";
 
 type Ingredient = { ingredient_id: string; name: string; purchase_unit: string; purchase_quantity: string; purchase_price: string | null };
 
-export function Ingredients({ apiUrl, restaurantId, onSaved }: { apiUrl: string; restaurantId: string; onSaved?: () => void }) {
+export function Ingredients({ apiUrl, restaurantId, catalogRevision = 0, onSaved }: { apiUrl: string; restaurantId: string; catalogRevision?: number; onSaved?: () => void }) {
   const [editingId, setEditingId] = useState("");
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [error, setError] = useState("");
@@ -20,7 +20,7 @@ export function Ingredients({ apiUrl, restaurantId, onSaved }: { apiUrl: string;
       if (active) setIngredients(data.ingredients);
     }).catch(e => { if (active) setError(e.message); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [apiUrl, restaurantId]);
+  }, [apiUrl, restaurantId, catalogRevision]);
   async function save(event: FormEvent) {
     event.preventDefault(); setSaving(true); setError(""); setNotice("");
     try {

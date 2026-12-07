@@ -1,14 +1,11 @@
 import { useEffect, useState } from "react";
 import { request } from "./request";
 
-type Receipt = {
-  imported_ingredients: number; imported_recipes: number; skipped_ingredients: number;
-  ingredients: { ingredient_id: string; name: string }[];
-  recipes: { recipe_id: string; name: string }[];
-};
+import type { ImportSummary } from "./importCommit";
+
 type Batch = {
   import_id: string; status: string; created_at: string; expires_at: string;
-  committed_at: string | null; summary: Receipt | null;
+  committed_at: string | null; summary: ImportSummary | null;
 };
 
 export function ImportHistory({ apiUrl, restaurantId, revision = 0 }: { apiUrl: string; restaurantId: string; revision?: number }) {
@@ -42,6 +39,9 @@ export function ImportHistory({ apiUrl, restaurantId, revision = 0 }: { apiUrl: 
             <p>{batch.summary.imported_ingredients} ingredients imported · {batch.summary.imported_recipes} recipes imported · {batch.summary.skipped_ingredients} ingredient rows skipped</p>
             <ul>{batch.summary.ingredients.map(item => <li key={item.ingredient_id}>Ingredient: {item.name}</li>)}
               {batch.summary.recipes.map(item => <li key={item.recipe_id}>Recipe: {item.name}</li>)}</ul>
+            {!!batch.summary.warnings?.length && <><h3>Receipt warnings</h3><ul>{batch.summary.warnings.map((item, index) => <li key={index}>
+              {item.file}{item.row === null ? "" : ` row ${item.row}`} · {item.code}: {item.message}
+            </li>)}</ul></>}
           </>}
         </details>
       </li>)}</ul>}

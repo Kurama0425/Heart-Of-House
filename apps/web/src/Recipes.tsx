@@ -28,8 +28,8 @@ export function Recipes({ apiUrl, restaurantId, catalogRevision = 0, onSaved }: 
   useEffect(() => {
     if (!catalogRevision) return;
     const controller = new AbortController();
-    request(`${base}/ingredients`, { signal: controller.signal }).then(data => {
-      if (!controller.signal.aborted) setIngredients(data.ingredients);
+    Promise.all([request(`${base}/ingredients`, { signal: controller.signal }), request(`${base}/recipes`, { signal: controller.signal })]).then(([catalog, saved]) => {
+      if (!controller.signal.aborted) { setIngredients(catalog.ingredients); setRecipes(saved.recipes); }
     }).catch(error => { if (!controller.signal.aborted) setError(error.message); });
     return () => controller.abort();
   }, [base, catalogRevision]);

@@ -21,3 +21,4 @@
 
 - December 5: added read-only import history UI for latest 100 plans/receipts with explicit refresh, preview/committed distinction, receipt counts/names and load-error retry. Upload/preview/confirm UI still unfinished. CI pending.
 | IN REVIEW | CSV files could not be checked from the kitchen dashboard | PR #15 now reads ingredient/recipe CSV files and renders server preview errors/warnings, planned purchases, original/costing measures and skipped rows; preview-only, explicit confirmation remains next |
+| IN REVIEW | CSV preview lacked explicit confirmation and ambiguous-response recovery | PR #15 adds consent-only confirmation, validated receipts, same-ID retry persisted per kitchen/browser, real 409 requiring a fresh preview, catalog/history refresh and durable receipt warnings; CI verification pending |
