@@ -15,10 +15,9 @@
 | FIXED | Recipe/purchase unit decisions could race | Ingredient share/update locks and current-unit SQL checks; real blocked-editor regression test |
 | FIXED | Payload-limit test used obsolete threshold | Test now exceeds the actual 256 KiB ordinary JSON limit; import limit has its own test |
 | FIXED | Template routines could not be edited | Transactional template PUT; past runs remain unchanged |
-| OPEN | Frontend exposes only older create/edit controls | Add import, archive and template editing screens using FRONTEND_HANDOFF.md |
+| IN REVIEW / OPEN | Frontend exposes only older create/edit controls | CSV upload/preview/confirm/receipt/history in PR #15; archive and template editing screens remain open |
 | OPEN | Preview/receipt retention has no cleanup policy | Keep local; decide retention before hosted operation |
 | DEFERRED | Legacy migrations contain indexes redundant with UNIQUE indexes | Harmless for local use; remove later with a small reviewed migration after checking query plans |
-
-- December 5: added read-only import history UI for latest 100 plans/receipts with explicit refresh, preview/committed distinction, receipt counts/names and load-error retry. Upload/preview/confirm UI still unfinished. CI pending.
-| IN REVIEW | CSV files could not be checked from the kitchen dashboard | PR #15 now reads ingredient/recipe CSV files and renders server preview errors/warnings, planned purchases, original/costing measures and skipped rows; preview-only, explicit confirmation remains next |
-| IN REVIEW | CSV preview lacked explicit confirmation and ambiguous-response recovery | PR #15 adds consent-only confirmation, validated receipts, same-ID retry persisted per kitchen/browser, real 409 requiring a fresh preview, catalog/history refresh and durable receipt warnings; CI verification pending |
+| IN REVIEW | CSV files could not be checked or confirmed from the dashboard | PR #15 implements upload, server preview with errors/warnings and original/costing measures, explicit confirmation, receipts and catalog/history refresh; full CI passed on c586ab7 (run 47907800373) |
+| IN REVIEW | Ambiguous confirmation responses could lose their retry reference | PR #15 persists the same ID per API/kitchen/browser, restores explicit retry after reload, blocks replacement until resolved and requires fresh preview on real 409; browser regressions passed including server-committed/truncated response and no duplicates |
+| OPEN | History only displays saved previews; preview resume and clear expiry status remain absent | Add explicit read/review/resume for an existing plan, preserving the same confirmation safeguards; retention and hosted access controls remain separate prerequisites |
