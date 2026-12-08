@@ -59,7 +59,7 @@ workflow before starting several unrelated modules.
 
 ## Next build target
 
-**Frontend CSV upload/preview/confirm is in review in PR #15:** includes explicit confirmation, validated receipts, catalog refresh and same-ID recovery after a lost response. Full Kitchen checks passed on c586ab7 (run 47907800373). After integration, improve saved-preview recovery/expiry in history, then archive controls and routine editing using FRONTEND_HANDOFF.md. Hosting still requires authentication and restaurant authorization.
+**Frontend CSV upload/preview/confirm is in review in PR #15:** includes explicit confirmation, validated receipts, catalog refresh and same-ID recovery after a lost response. Saved previews now reopen from history for review; expired plans remain readable without confirmation. Full Kitchen checks passed on 626fc19 (run 48147841862). After integration, build archive controls and routine editing using FRONTEND_HANDOFF.md. Hosting still requires authentication and restaurant authorization.
 
 Restaurant profile editing remains useful but no longer blocks the kitchen workflow.
 
