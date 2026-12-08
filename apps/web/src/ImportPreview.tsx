@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { request } from "./request";
+import { importPreviewExpired } from "./importExpiry";
 import { commitImport, ImportConflict, isImportReceipt } from "./importCommit";
 import type { ImportReceipt } from "./importCommit";
 
@@ -11,11 +12,15 @@ type Plan = {
   }[] }[];
   errors: Problem[]; warnings: Problem[]; skipped_ingredients: number;
 };
-type Result = { import_id: string | null; status: string; can_commit?: boolean; expires_at?: string; preview?: Plan };
+type Result = { import_id: string | null; status: string; can_commit?: boolean; expires_at?: string; expired?: boolean; preview?: Plan };
 
-export function ImportPreview({ apiUrl, restaurantId, onPreviewed, onImported }: {
+export function ImportPreview({ apiUrl, restaurantId, onPreviewed, onImported, reviewRequest, onBlockedChange }: {
   apiUrl: string; restaurantId: string; onPreviewed: () => void; onImported: () => void;
+  reviewRequest?: { id: string; restaurantId: string; revision: number } | null; onBlockedChange: (blocked: boolean) => void;
 }) {
+  const [now, setNow] = useState(Date.now);
+  const [fileRevision, setFileRevision] = useState(0);
+  useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 30000); return () => window.clearInterval(timer); }, []);
   const storageKey = `hoh:pending-import:${apiUrl}:${restaurantId}`;
   const [commitId, setCommitId] = useState(() => {
     try { const id = localStorage.getItem(storageKey) ?? ""; return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : ""; }
@@ -31,6 +36,35 @@ export function ImportPreview({ apiUrl, restaurantId, onPreviewed, onImported }:
   const generation = useRef(0);
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => { generation.current++; controller.current?.abort(); }, [apiUrl, restaurantId]);
+  useEffect(() => { onBlockedChange(pending || !!commitId); }, [pending, commitId, onBlockedChange]);
+  // Only an explicit history selection starts this read; completing it never posts.
+  useEffect(() => {
+    if (!reviewRequest || reviewRequest.restaurantId !== restaurantId || pending || commitId) return;
+    const current = ++generation.current;
+    const abort = new AbortController(); controller.current = abort;
+    setPending(true); setError(""); setResult(null); setReceipt(null); setNeedsPreview(false);
+    setIngredients(null); setRecipes(null); setFileRevision(current => current + 1);
+    request(`${apiUrl}/api/v1/restaurants/${restaurantId}/imports/${reviewRequest.id}`, { signal: abort.signal })
+      .then((data: Result) => {
+        validateResult(data);
+        if (current === generation.current) {
+          if (isImportReceipt(data)) { setReceipt(data); onImported(); }
+          else setResult(data);
+          document.getElementById("import-preview")?.scrollIntoView({ behavior: "smooth" });
+        }
+      })
+      .catch(failure => { if (current === generation.current) setError(failure instanceof Error ? failure.message : "Unable to review saved preview"); })
+      .finally(() => { if (current === generation.current) setPending(false); });
+    return () => { generation.current++; abort.abort(); };
+  }, [reviewRequest, apiUrl, restaurantId]);
+  function validateResult(data: Result) {
+    if (data?.status === "committed") {
+      if (!isImportReceipt(data)) throw new Error("Import receipt is incomplete. Refresh import history.");
+    } else if (!data?.preview || !Array.isArray(data.preview.errors) || !Array.isArray(data.preview.warnings) || !Array.isArray(data.preview.ingredients) || !Array.isArray(data.preview.recipes)) {
+      throw new Error("Unexpected CSV preview response. Retry the preview.");
+    }
+  }
+  const expired = result?.expired === true || importPreviewExpired(result?.expires_at, now);
   function changed() { generation.current++; setResult(null); setReceipt(null); setNeedsPreview(false); setError(""); }
   async function preview(event: FormEvent) {
     event.preventDefault();
@@ -50,10 +84,7 @@ export function ImportPreview({ apiUrl, restaurantId, onPreviewed, onImported }:
       const data = await request(`${apiUrl}/api/v1/restaurants/${restaurantId}/imports/preview`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: abort.signal
       }) as Result;
-      if (data.status !== "committed" && (!data.preview || !Array.isArray(data.preview.errors) || !Array.isArray(data.preview.warnings) || !Array.isArray(data.preview.ingredients) || !Array.isArray(data.preview.recipes))) {
-        throw new Error("Unexpected CSV preview response. Retry the preview.");
-      }
-      if (data.status === "committed" && !isImportReceipt(data)) throw new Error("Import receipt is incomplete. Refresh import history.");
+      validateResult(data);
       if (current === generation.current) {
         if (isImportReceipt(data)) { setReceipt(data); onImported(); }
         else { setResult(data); onPreviewed(); }
@@ -67,7 +98,8 @@ export function ImportPreview({ apiUrl, restaurantId, onPreviewed, onImported }:
   }
   async function confirm() {
     if (pending) return;
-    const id = commitId || (result?.can_commit === true && !result.preview?.errors.length && !needsPreview ? result.import_id : null);
+    if (!commitId && (result?.expired === true || importPreviewExpired(result?.expires_at))) { setNeedsPreview(true); setError("Preview expired. Choose the source CSV files and request a fresh preview."); return; }
+    const id = commitId || (result?.can_commit === true && !result.preview?.errors.length && !needsPreview && !expired ? result.import_id : null);
     if (!id) return;
     const current = ++generation.current;
     const abort = new AbortController(); controller.current = abort;
@@ -101,7 +133,7 @@ export function ImportPreview({ apiUrl, restaurantId, onPreviewed, onImported }:
       <p>Recipes (up to 5,000 ingredient rows, 200 recipes): <code>recipe_name,instructions,yield_quantity,yield_unit,ingredient_name,quantity,unit</code></p>
       <p>Repeat recipe details on each ingredient row. Use decimal quantities; fractions and incompatible units are reported for correction. Photos, PDFs and Excel workbooks are not supported.</p>
     </details>
-    <form onSubmit={preview}><fieldset disabled={pending || !!commitId}>
+    <form key={fileRevision} onSubmit={preview}><fieldset disabled={pending || !!commitId}>
       <legend>Choose CSV files</legend>
       <label>Ingredient CSV <input type="file" accept=".csv,text/csv" onChange={event => { changed(); setIngredients(event.target.files?.[0] ?? null); }} /></label>
       <label>Recipe CSV <input type="file" accept=".csv,text/csv" onChange={event => { changed(); setRecipes(event.target.files?.[0] ?? null); }} /></label>
@@ -118,7 +150,7 @@ export function ImportPreview({ apiUrl, restaurantId, onPreviewed, onImported }:
       {problems(receipt.summary.warnings, "Receipt warnings")}
     </div>}
     {result?.preview && <div aria-label="CSV preview result">
-      <p role="status">{commitId ? "Reviewed preview. Check the confirmation outcome above." : needsPreview ? "A fresh preview is required before confirmation." : result.can_commit === true && !result.preview.errors.length ? "Preview ready for review. No kitchen records added." : "Preview has errors. Correct the files and preview again."}</p>
+      <p role="status">{commitId ? "Reviewed preview. Check the confirmation outcome above." : expired ? "Preview expired. Choose the source CSV files and create a fresh preview; no confirmation is available." : needsPreview ? "A fresh preview is required before confirmation." : result.can_commit === true && !result.preview.errors.length ? "Preview ready for review. No kitchen records added." : "Preview has errors. Correct the files and preview again."}</p>
       {result.import_id && <p>Preview reference: {result.import_id}</p>}
       {result.expires_at && <p>Expires: {new Date(result.expires_at).toLocaleString()}. Catalog changes may require a new preview.</p>}
       {problems(result.preview.errors, "Errors")}{problems(result.preview.warnings, "Warnings")}
@@ -132,7 +164,7 @@ export function ImportPreview({ apiUrl, restaurantId, onPreviewed, onImported }:
           {line.ingredient_name}: original {line.original_quantity} {line.original_unit} · for costing {line.quantity} {line.unit}
         </li>)}</ul>
       </article>)}
-      {result.status === "preview" && result.can_commit === true && !!result.import_id && !result.preview.errors.length && !needsPreview && !commitId && <>
+      {result.status === "preview" && result.can_commit === true && !!result.import_id && !result.preview.errors.length && !needsPreview && !expired && !commitId && <>
         <p>Confirming saves this whole batch together. Review warnings and measurements above first. If the catalog changed or this preview expired, request a fresh preview.</p>
         <button type="button" disabled={pending} onClick={confirm}>{pending ? "Confirming…" : "Confirm import"}</button>
       </>}

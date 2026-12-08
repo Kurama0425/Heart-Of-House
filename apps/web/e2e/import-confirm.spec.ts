@@ -43,6 +43,7 @@ test('explicit confirmation recovers a lost response after reload using the same
   await expect.poll(() => writes.length).toBe(1);
   await expect(panel.getByLabel('Ingredient CSV', { exact: true })).toBeDisabled();
   await expect(panel.getByRole('button', { name: 'Confirming…' })).toBeDisabled();
+  await expect(page.locator('#import-history button').filter({ hasText: 'Review saved preview' })).toBeDisabled();
   release();
   await expect(panel.getByRole('alert')).toContainText('Retry the same import reference');
   await expect(panel.getByLabel('Import receipt')).toHaveCount(0);

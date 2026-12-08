@@ -47,6 +47,8 @@ const apiUrl =
 
 function App() {
   const [restaurantId, setRestaurantId] = useState("");
+  const [reviewRequest, setReviewRequest] = useState<{ id: string; restaurantId: string; revision: number } | null>(null);
+  const [importBlocked, setImportBlocked] = useState(false);
   const [historyRevision, setHistoryRevision] = useState(0);
   const [importRevision, setImportRevision] = useState(0);
   const [catalogRevision, setCatalogRevision] = useState(0);
@@ -194,8 +196,8 @@ function App() {
         {restaurantId && <div key={restaurantId}>
           <Ingredients apiUrl={apiUrl} restaurantId={restaurantId} catalogRevision={importRevision} onSaved={() => setCatalogRevision(current => current + 1)} />
           <Recipes apiUrl={apiUrl} restaurantId={restaurantId} catalogRevision={catalogRevision} />
-          <ImportPreview apiUrl={apiUrl} restaurantId={restaurantId} onPreviewed={() => setHistoryRevision(current => current + 1)} onImported={() => { setHistoryRevision(current => current + 1); setImportRevision(current => current + 1); setCatalogRevision(current => current + 1); }} />
-          <ImportHistory apiUrl={apiUrl} restaurantId={restaurantId} revision={historyRevision} />
+          <ImportPreview apiUrl={apiUrl} restaurantId={restaurantId} reviewRequest={reviewRequest} onBlockedChange={setImportBlocked} onPreviewed={() => setHistoryRevision(current => current + 1)} onImported={() => { setHistoryRevision(current => current + 1); setImportRevision(current => current + 1); setCatalogRevision(current => current + 1); }} />
+          <ImportHistory apiUrl={apiUrl} restaurantId={restaurantId} revision={historyRevision} reviewBlocked={importBlocked} onReview={id => setReviewRequest(current => ({ id, restaurantId, revision: (current?.revision ?? 0) + 1 }))} />
           <PrepLists apiUrl={apiUrl} restaurantId={restaurantId} />
           <Checklists apiUrl={apiUrl} restaurantId={restaurantId} />
         </div>}

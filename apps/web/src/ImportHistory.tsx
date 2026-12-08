@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { request } from "./request";
+import { importPreviewExpired } from "./importExpiry";
 
 import type { ImportSummary } from "./importCommit";
 
@@ -8,7 +9,9 @@ type Batch = {
   committed_at: string | null; summary: ImportSummary | null;
 };
 
-export function ImportHistory({ apiUrl, restaurantId, revision = 0 }: { apiUrl: string; restaurantId: string; revision?: number }) {
+export function ImportHistory({ apiUrl, restaurantId, revision = 0, onReview, reviewBlocked = false }: { apiUrl: string; restaurantId: string; revision?: number; onReview: (id: string) => void; reviewBlocked?: boolean }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 30000); return () => window.clearInterval(timer); }, []);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [refresh, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -16,7 +19,7 @@ export function ImportHistory({ apiUrl, restaurantId, revision = 0 }: { apiUrl: 
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
-    setLoading(true); setError(""); setBatches([]);
+    setLoading(true); setError(""); setBatches([]); setNow(Date.now());
     request(`${apiUrl}/api/v1/restaurants/${restaurantId}/imports`, { signal: controller.signal })
       .then(data => {
         if (!Array.isArray(data.imports)) throw new Error("Unexpected import history response");
@@ -32,9 +35,13 @@ export function ImportHistory({ apiUrl, restaurantId, revision = 0 }: { apiUrl: 
     <button type="button" disabled={loading} onClick={() => setRevision(current => current + 1)}>Refresh import history</button>
     {loading ? <p role="status">Loading import history…</p> : error ? <p role="alert">{error}</p> : !batches.length ? <p>No imports recorded for this kitchen.</p> :
       <ul>{batches.map(batch => <li key={batch.import_id}>
-        <details><summary>{batch.status === "committed" ? "Imported" : "Preview"} · {new Date(batch.created_at).toLocaleString()}</summary>
+        <details><summary>{batch.status === "committed" ? "Imported" : importPreviewExpired(batch.expires_at, now) ? "Expired preview" : "Preview"} · {new Date(batch.created_at).toLocaleString()}</summary>
           <p>Reference: {batch.import_id}</p>
-          {batch.status !== "committed" && <p>Preview expires: {new Date(batch.expires_at).toLocaleString()}. No kitchen records saved by this preview.</p>}
+          {batch.status !== "committed" && <>
+            <p>Preview expires: {new Date(batch.expires_at).toLocaleString()}. No kitchen records saved by this preview.</p>
+            {importPreviewExpired(batch.expires_at, now) && <p>This preview has expired. You can review it, then upload the source files for a fresh preview.</p>}
+            <button type="button" disabled={reviewBlocked} onClick={() => onReview(batch.import_id)}>Review saved preview</button>
+          </>}
           {batch.summary && <>
             <p>{batch.summary.imported_ingredients} ingredients imported · {batch.summary.imported_recipes} recipes imported · {batch.summary.skipped_ingredients} ingredient rows skipped</p>
             <ul>{batch.summary.ingredients.map(item => <li key={item.ingredient_id}>Ingredient: {item.name}</li>)}
