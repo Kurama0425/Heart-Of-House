@@ -11,6 +11,7 @@ export function ingredientUnitCost(quantity: string, price: string): number | nu
 export function formatIngredientUnitCost(quantity: string, price: string, unit: string): string {
   const cost = ingredientUnitCost(quantity, price);
   if (cost === null || !unit.trim()) return "—";
+  if (cost > 0 && cost < 0.0001) return `<$0.0001 / ${unit.trim()}`;
   const dollars = new Intl.NumberFormat("en-US", {
     style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 4
   }).format(cost);

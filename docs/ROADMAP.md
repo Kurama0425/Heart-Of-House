@@ -59,7 +59,7 @@ workflow before starting several unrelated modules.
 
 ## Next build target
 
-**Frontend CSV upload/preview/confirm:** use the implemented bulk import backend and FRONTEND_HANDOFF.md. Then improve recipe browsing/editing, ingredient pricing, prep, and checklist routines.
+**Frontend CSV upload/preview/confirm is in review in PR #15:** includes explicit confirmation, validated receipts, catalog refresh and same-ID recovery after a lost response. Saved previews now reopen from history for review; expired plans remain readable without confirmation. Full Kitchen checks passed on 626fc19 (run 48147841862). After integration, build archive controls and routine editing using FRONTEND_HANDOFF.md. Hosting still requires authentication and restaurant authorization.
 
 Restaurant profile editing remains useful but no longer blocks the kitchen workflow.
 
