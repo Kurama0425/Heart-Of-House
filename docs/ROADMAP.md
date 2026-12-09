@@ -84,3 +84,10 @@ of removing useful foundations.
 
 Completion verification for the sprint is tracked in BACKEND_SPRINT_STATUS.md;
 unchecked hosting/security work remains a separate scope, not a claim of production readiness.
+
+## Frontend consolidation candidate — December 9, 2026
+
+PR #16 combines the exact reviewed heads of PRs #9–#15 and preserves main's prep editor. Full combined CI passed on 31587e5 (run 48391800561), including
+14 browser workflows and real PostgreSQL checks. Review the source-head ledger in
+FRONTEND_INTEGRATION_STATUS.md before an authorized merge. Source PRs and main
+remain unchanged. Archive/restore and routine-template editing remain next.
