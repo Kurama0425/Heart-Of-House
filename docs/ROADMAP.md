@@ -59,7 +59,7 @@ workflow before starting several unrelated modules.
 
 ## Next build target
 
-**Frontend CSV upload/preview/confirm:** use the implemented bulk import backend and FRONTEND_HANDOFF.md. Then improve recipe browsing/editing, ingredient pricing, prep, and checklist routines.
+**Frontend CSV upload/preview/confirm is in review in PR #15:** includes explicit confirmation, validated receipts, catalog refresh and same-ID recovery after a lost response. Saved previews now reopen from history for review; expired plans remain readable without confirmation. Full Kitchen checks passed on 626fc19 (run 48147841862). After integration, build archive controls and routine editing using FRONTEND_HANDOFF.md. Hosting still requires authentication and restaurant authorization.
 
 Restaurant profile editing remains useful but no longer blocks the kitchen workflow.
 
@@ -84,3 +84,10 @@ of removing useful foundations.
 
 Completion verification for the sprint is tracked in BACKEND_SPRINT_STATUS.md;
 unchecked hosting/security work remains a separate scope, not a claim of production readiness.
+
+## Frontend consolidation candidate — December 9, 2026
+
+PR #16 combines the exact reviewed heads of PRs #9–#15 and preserves main's prep editor. Full combined CI passed on 31587e5 (run 48391800561), including
+14 browser workflows and real PostgreSQL checks. Review the source-head ledger in
+FRONTEND_INTEGRATION_STATUS.md before an authorized merge. Source PRs and main
+remain unchanged. Archive/restore and routine-template editing remain next.
