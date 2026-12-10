@@ -19,3 +19,7 @@ Local: 11 frontend unit tests and TypeScript/Vite build passed. Diff checks pass
 Combined CI has passed; review this branch as a consolidation candidate. Sean's authorization is required before merging anything into main; do not independently merge source PRs over this branch without comparing their recorded heads.
 
 Consolidation candidate: https://github.com/Kurama0425/Heart-Of-House/pull/16. Source PRs #9–#15 remain open and their heads unchanged. Review this PR as a single proposed integration; after any authorized main merge, reconcile/close source PRs explicitly rather than merging duplicate patches.
+
+## Reliability follow-up — 2026-12-10
+
+Beyond the recorded source snapshots, this branch now fixes failed checklist loads: explicit failure/retry state, no false empty-day claim or creation controls until successful reads, aborted stale requests and basic response-array validation. Browser regression covers template/run 503s, malformed run arrays, restoration of a completed run and legitimate empty-date behavior with no automatic writes. Local 11 frontend tests and production build pass; this follow-up's full CI is pending. Source PR heads and main remain unchanged.
