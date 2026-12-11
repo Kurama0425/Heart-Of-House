@@ -91,3 +91,7 @@ PR #16 combines the exact reviewed heads of PRs #9–#15 and preserves main's pr
 14 browser workflows and real PostgreSQL checks. Review the source-head ledger in
 FRONTEND_INTEGRATION_STATUS.md before an authorized merge. Source PRs and main
 remain unchanged. Archive/restore and routine-template editing remain next.
+
+Routine-template editing is implemented for review on the separate
+feat/checklist-template-editor branch, stacked on PR #16. It uses the existing
+PUT contract; historical shift copies are preserved. Full new-revision CI pending.
