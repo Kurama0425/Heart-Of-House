@@ -95,4 +95,5 @@ remain unchanged. Archive/restore and routine-template editing remain next.
 Ingredient archive/restore is implemented for review on feat/ingredient-archive,
 stacked on PR #16 independently of routine-editor PR #17. Default active-only lists,
 archived-row restoration and protected recipe references use the existing API.
-New-revision CI pending; recipe archive/restore UI remains next.
+PR #18 full CI passed on 3a01a47 (run 49018603610), including 16 browser
+workflows. It remains a sibling of PR #17; recipe archive/restore UI is next.
