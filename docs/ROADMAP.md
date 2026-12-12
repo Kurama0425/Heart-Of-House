@@ -91,3 +91,8 @@ PR #16 combines the exact reviewed heads of PRs #9–#15 and preserves main's pr
 14 browser workflows and real PostgreSQL checks. Review the source-head ledger in
 FRONTEND_INTEGRATION_STATUS.md before an authorized merge. Source PRs and main
 remain unchanged. Archive/restore and routine-template editing remain next.
+
+Ingredient archive/restore is implemented for review on feat/ingredient-archive,
+stacked on PR #16 independently of routine-editor PR #17. Default active-only lists,
+archived-row restoration and protected recipe references use the existing API.
+New-revision CI pending; recipe archive/restore UI remains next.

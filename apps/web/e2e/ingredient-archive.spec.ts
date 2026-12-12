@@ -1,0 +1,75 @@
+import { test, expect } from '@playwright/test';
+
+test('ingredient archive and restore preserve purchases, recover failures and protect active recipes', async ({ page }) => {
+  await page.goto('/');
+  const kitchen = page.locator('#restaurant-setup');
+  await kitchen.getByLabel('Active kitchen').selectOption('');
+  await kitchen.getByLabel('Restaurant name').fill('Archive Kitchen ' + Date.now());
+  await kitchen.getByRole('button', { name: 'Create restaurant', exact: true }).click();
+  const catalog = page.locator('#ingredients'); await expect(catalog).toBeVisible();
+  const id = await kitchen.getByLabel('Active kitchen').inputValue();
+  const root = 'http://localhost:3000/api/v1/restaurants/' + id;
+  const originals: any[] = [];
+  for (const [name, unit, quantity, price] of [['Unused oil', 'l', 5, null], ['Free water', 'gal', 1, 0], ['Protected flour', 'lb', 25, 25]]) {
+    const response = await page.request.post(root + '/ingredients', { data: { name, purchase_unit: unit, purchase_quantity: quantity, purchase_price: price } });
+    expect(response.status()).toBe(201); originals.push((await response.json()).ingredient);
+  }
+  const recipe = await page.request.post(root + '/recipes', { data: { name: 'Protected dough', instructions: 'Mix.', yield_quantity: 1, yield_unit: 'portion', ingredients: [{ ingredient_id: originals[2].ingredient_id, quantity: 1, unit: 'lb' }] } });
+  expect(recipe.status()).toBe(201);
+  await page.reload();
+  const oil = catalog.getByRole('row', { name: /Unused oil/ });
+  await page.route(root + '/ingredients/' + originals[0].ingredient_id, route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Archive temporarily unavailable' }) }), { times: 1 });
+  await oil.getByRole('button', { name: 'Archive Unused oil', exact: true }).click();
+  await expect(catalog.getByRole('alert')).toContainText('Archive temporarily unavailable');
+  await expect(oil.getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
+  let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; });
+  let writes = 0;
+  await page.route(root + '/ingredients/' + originals[0].ingredient_id, async route => { writes++; await gate; await route.continue(); });
+  await oil.getByRole('button', { name: 'Archive Unused oil', exact: true }).click();
+  await expect.poll(() => writes).toBe(1);
+  await expect(catalog.getByRole('checkbox', { name: 'Include archived ingredients' })).toBeDisabled();
+  await expect(catalog.getByRole('button', { name: 'Archive Protected flour', exact: true })).toBeDisabled();
+  release();
+  await expect(oil).toHaveCount(0);
+  await expect(catalog.getByRole('status').filter({ hasText: 'Unused oil archived' })).toBeVisible();
+  await page.unrouteAll();
+  await catalog.getByRole('button', { name: 'Archive Free water', exact: true }).click();
+  await expect(catalog.getByRole('cell', { name: 'Free water', exact: true })).toHaveCount(0);
+  await catalog.getByRole('button', { name: 'Archive Protected flour', exact: true }).click();
+  await expect(catalog.getByRole('alert')).toContainText('used by an active recipe');
+  await expect(catalog.getByRole('row', { name: /Protected flour/ }).getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
+  const duplicate = await page.request.post(root + '/ingredients', { data: { name: 'Unused oil', purchase_unit: 'l', purchase_quantity: 5, purchase_price: null } });
+  expect(duplicate.status()).toBe(409);
+  await page.route(url => url.pathname.endsWith('/ingredients') && url.searchParams.get('include_archived') === 'true', route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Archive view unavailable' }) }));
+  await catalog.getByRole('checkbox', { name: 'Include archived ingredients' }).check();
+  await expect(catalog.getByRole('alert')).toContainText('Archive view unavailable');
+  await expect(catalog.getByText('No ingredients recorded for this kitchen.', { exact: true })).toHaveCount(0);
+  await expect(catalog.getByRole('button', { name: 'Save ingredient', exact: true })).toBeDisabled();
+  await page.unrouteAll();
+  await catalog.getByRole('button', { name: 'Retry ingredient load' }).click();
+  await expect(oil.getByRole('cell', { name: 'Archived', exact: true })).toBeVisible();
+  await expect(oil.getByRole('cell', { name: 'Not priced', exact: true })).toBeVisible();
+  await expect(catalog.getByRole('row', { name: /Free water/ }).getByRole('cell', { name: '$0.00', exact: true })).toBeVisible();
+  await page.route(root + '/ingredients/' + originals[0].ingredient_id, route => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Restore temporarily unavailable' }) }), { times: 1 });
+  await oil.getByRole('button', { name: 'Restore Unused oil', exact: true }).click();
+  await expect(catalog.getByRole('alert')).toContainText('Restore temporarily unavailable');
+  await expect(oil.getByRole('cell', { name: 'Archived', exact: true })).toBeVisible();
+  await oil.getByRole('button', { name: 'Restore Unused oil', exact: true }).click();
+  await expect(oil.getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
+  await catalog.getByRole('button', { name: 'Restore Free water', exact: true }).click();
+  await expect(catalog.getByRole('row', { name: /Free water/ }).getByRole('cell', { name: 'Active', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(oil.getByRole('cell', { name: 'Not priced', exact: true })).toBeVisible();
+  await expect(catalog.getByRole('checkbox', { name: 'Include archived ingredients' })).not.toBeChecked();
+  const saved = (await (await page.request.get(root + '/ingredients?include_archived=true')).json()).ingredients;
+  expect(saved).toHaveLength(3);
+  for (const original of originals) {
+    const item = saved.find((row: any) => row.ingredient_id === original.ingredient_id);
+    for (const field of ['name', 'purchase_unit', 'purchase_quantity', 'purchase_price']) expect(item[field]).toBe(original[field]);
+    expect(item.is_active).toBe(true);
+  }
+  const recipes = page.locator('#recipes');
+  await recipes.getByLabel('Saved recipes').selectOption({ label: 'Protected dough — 1.0000 portion' });
+  await expect(recipes.getByText('Batch cost: $1.00', { exact: true })).toBeVisible();
+  expect(writes).toBe(1);
+});
