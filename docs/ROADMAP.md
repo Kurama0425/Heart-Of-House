@@ -97,3 +97,10 @@ stacked on PR #16 independently of routine-editor PR #17. Default active-only li
 archived-row restoration and protected recipe references use the existing API.
 PR #18 full CI passed on 3a01a47 (run 49018603610), including 16 browser
 workflows. It remains a sibling of PR #17; recipe archive/restore UI is next.
+
+Recipe archive/restore UI is implemented for review in PR #19 (feat/recipe-archive),
+stacked on PR #18 (which stacks on PR #16); sibling routine editor PR #17 remains
+separate. Archive recipes before their ingredients; restore ingredients before
+recipes. Original measurements/instructions/yield remain unchanged. Full CI
+passed on 1af21c2 in run 49155835980, including 17 browser workflows. Next: review the lifecycle stack and verify together after authorized
+base merges; authentication/restaurant authorization still blocks hosted data.
