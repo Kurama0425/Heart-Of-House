@@ -1,5 +1,6 @@
 import { request } from "./request";
 import { formatCost } from './recipeCost';
+import { RecipeBatchPlan } from './RecipeBatchPlan';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 type Ingredient = { ingredient_id: string; name: string; purchase_unit: string };
 type Line = { ingredient_id: string; quantity: string; unit: string; original_quantity?: string; original_unit?: string; name?: string; line_cost?: string | null };
@@ -123,6 +124,6 @@ export function Recipes({ apiUrl, restaurantId, catalogRevision = 0, onSaved }: 
       <p>Based on current ingredient purchase prices. Ingredient cost only; excludes labor, waste, and overhead. Per-portion cost requires a yield unit of portion(s) or serving(s).</p>
       {detail.costing?.batch_cost == null && <p role="status">Cost unavailable. Check that every ingredient has a valid purchase quantity and matching saved unit.</p>}
       <div className="ingredient-table"><table><thead><tr><th>Ingredient</th><th>Quantity</th><th>Line cost</th></tr></thead><tbody>{detail.ingredients?.map(i => <tr key={i.ingredient_id}><td>{i.name}</td><td>{i.original_quantity ?? i.quantity} {i.original_unit ?? i.unit}</td><td>{formatCost(i.line_cost)}</td></tr>)}</tbody></table></div>
-    </div><p style={{ whiteSpace: 'pre-wrap' }}>{detail.instructions}</p></article>}
+    </div><p style={{ whiteSpace: 'pre-wrap' }}>{detail.instructions}</p><RecipeBatchPlan key={detail.recipe_id} recipe={detail} disabled={saving || !!editingId} /></article>}
   </section>;
 }
