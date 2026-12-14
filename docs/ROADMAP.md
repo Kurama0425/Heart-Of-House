@@ -104,3 +104,10 @@ separate. Archive recipes before their ingredients; restore ingredients before
 recipes. Original measurements/instructions/yield remain unchanged. Full CI
 passed on 1af21c2 in run 49155835980, including 17 browser workflows. Next: review the lifecycle stack and verify together after authorized
 base merges; authentication/restaurant authorization still blocks hosted data.
+
+Read-only batch planning is implemented for review on feat/recipe-batch-plan,
+stacked on PR #19. A cook enters a target yield and sees scaled original-unit
+quantities and estimated batch cost without changing the recipe. Unknown cost
+stays unavailable, true zero stays free, and small quantities never display as
+zero. Fifteen local frontend tests/build pass; full CI pending. Next: verify this
+workflow in the authorized integration stack, then improve kitchen prep usability.
