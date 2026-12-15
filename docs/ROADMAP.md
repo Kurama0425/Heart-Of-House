@@ -92,9 +92,10 @@ PR #16 combines the exact reviewed heads of PRs #9–#15 and preserves main's pr
 FRONTEND_INTEGRATION_STATUS.md before an authorized merge. Source PRs and main
 remain unchanged. Archive/restore and routine-template editing remain next.
 
-Prep read validation is implemented for review on fix/prep-response-validation,
+Prep read validation is implemented for review in PR #21 (fix/prep-response-validation),
 a separate child of PR #16 alongside the editor/lifecycle work. Only explicit
 prep_list null means an empty day; malformed records/tasks and wrong-date payloads
 show the existing retry state. Stale date requests abort. Fourteen local frontend
-tests/build pass; full CI pending. Next: validate the authorized consolidated
+tests/build pass; full CI passed on 1848fe8 in run 49631735606, including
+17 browser workflows and real PostgreSQL. Next: validate the authorized consolidated
 frontend and extend mutation acknowledgement recovery separately.
