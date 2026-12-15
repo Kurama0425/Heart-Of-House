@@ -1,8 +1,7 @@
 import { request } from "./request";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-
-type PrepTask = { prep_task_id: string; description: string; position: number; is_complete: boolean };
-type PrepList = { prep_list_id: string; prep_date: string; title: string; tasks: PrepTask[] };
+import { readPrepList } from "./prepResponse";
+import type { PrepTask, PrepList } from "./prepResponse";
 
 
 
@@ -28,13 +27,13 @@ export function PrepLists({ apiUrl, restaurantId }: { apiUrl: string; restaurant
 
   useEffect(() => {
     if (!restaurantId) { setPrepList(null); return; }
-    let active = true;
+    const controller = new AbortController();
     setLoading(true); setLoadFailed(false); setError(""); setPrepList(null); setEditing(null);
-    request(`${apiUrl}/api/v1/restaurants/${restaurantId}/prep-lists?date=${date}`)
-      .then(data => { if (active) setPrepList(data.prep_list); })
-      .catch(error => { if (active) { setError(error.message); setLoadFailed(true); } })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+    request(`${apiUrl}/api/v1/restaurants/${restaurantId}/prep-lists?date=${date}`, { signal: controller.signal })
+      .then(data => { const list = readPrepList(data, date); if (!controller.signal.aborted) setPrepList(list); })
+      .catch(error => { if (!controller.signal.aborted) { setError(error.message); setLoadFailed(true); } })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
   }, [apiUrl, restaurantId, date, loadRevision]);
 
   async function createList(event: FormEvent) {
