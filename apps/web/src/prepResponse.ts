@@ -18,3 +18,10 @@ export function readPrepList(data: unknown, expectedDate: string): PrepList | nu
   }
   return list as PrepList;
 }
+
+/** A creation acknowledgement must contain the saved list, never an empty day. */
+export function readCreatedPrepList(data: unknown, expectedDate: string): PrepList {
+  const list = readPrepList(data, expectedDate);
+  if (!list || !list.tasks.length) throw new Error('The saved prep list could not be confirmed.');
+  return list;
+}

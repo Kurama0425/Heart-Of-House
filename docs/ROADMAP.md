@@ -99,3 +99,11 @@ show the existing retry state. Stale date requests abort. Fourteen local fronten
 tests/build pass; full CI passed on 1848fe8 in run 49631735606, including
 17 browser workflows and real PostgreSQL. Next: validate the authorized consolidated
 frontend and extend mutation acknowledgement recovery separately.
+
+Prep creation recovery is implemented for review in PR #22 (fix/prep-create-recovery),
+stacked on PR #21. An unconfirmed save retains the in-memory draft and locks date
+and create controls until Check saved prep list resolves the selected day. A saved
+list is reopened without another POST; a confirmed empty day permits explicit retry.
+Fifteen local frontend tests/build pass; full CI passed on 9e80f4c
+in run 49888973073 with real PostgreSQL and 19 browser workflows. Next: validate task-update
+acknowledgements and reconcile the frontend stack after authorized base merges.

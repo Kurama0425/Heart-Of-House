@@ -1,6 +1,6 @@
 import { request } from "./request";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { readPrepList } from "./prepResponse";
+import { readCreatedPrepList, readPrepList } from "./prepResponse";
 import type { PrepTask, PrepList } from "./prepResponse";
 
 
@@ -17,6 +17,7 @@ export function PrepLists({ apiUrl, restaurantId }: { apiUrl: string; restaurant
   const [prepList, setPrepList] = useState<PrepList | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadRevision, setLoadRevision] = useState(0);
+  const [unconfirmedCreate, setUnconfirmedCreate] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -30,21 +31,21 @@ export function PrepLists({ apiUrl, restaurantId }: { apiUrl: string; restaurant
     const controller = new AbortController();
     setLoading(true); setLoadFailed(false); setError(""); setPrepList(null); setEditing(null);
     request(`${apiUrl}/api/v1/restaurants/${restaurantId}/prep-lists?date=${date}`, { signal: controller.signal })
-      .then(data => { const list = readPrepList(data, date); if (!controller.signal.aborted) setPrepList(list); })
+      .then(data => { const list = readPrepList(data, date); if (!controller.signal.aborted) { setPrepList(list); setUnconfirmedCreate(false); } })
       .catch(error => { if (!controller.signal.aborted) { setError(error.message); setLoadFailed(true); } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [apiUrl, restaurantId, date, loadRevision]);
 
   async function createList(event: FormEvent) {
-    event.preventDefault(); if (mutationPending.current) return; mutationPending.current = true; setSaving(true); setError("");
+    event.preventDefault(); if (mutationPending.current || loading || loadFailed || unconfirmedCreate) return; mutationPending.current = true; setSaving(true); setError("");
     try {
       const data = await request(`${apiUrl}/api/v1/restaurants/${restaurantId}/prep-lists`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ date, title, tasks })
       });
-      setPrepList(data.prep_list); setTaskText("");
-    } catch (error) { setError(error instanceof Error ? error.message : "Unable to create prep list"); }
+      setPrepList(readCreatedPrepList(data, date)); setTaskText("");
+    } catch (error) { setUnconfirmedCreate(true); setError(error instanceof Error ? error.message : "Unable to confirm prep list creation"); }
     finally { mutationPending.current = false; setSaving(false); }
   }
 
@@ -88,12 +89,13 @@ export function PrepLists({ apiUrl, restaurantId }: { apiUrl: string; restaurant
     <p>Build the day’s list, then check tasks off on the line. Completion survives a refresh.</p>
     <div className="prep-controls">
 
-      <label>Prep date <input type="date" value={date} disabled={saving} onChange={event => setDate(event.target.value)} /></label>
+      <label>Prep date <input type="date" value={date} disabled={saving || unconfirmedCreate} onChange={event => setDate(event.target.value)} /></label>
     </div>
     {error && <p role="alert">{error}</p>}
+    {unconfirmedCreate && <div><p>The save could not be confirmed. Your draft is kept here. Check this day’s saved prep before trying to create it again.</p><button type="button" disabled={loading || saving} onClick={() => setLoadRevision(current => current + 1)}>Check saved prep list</button></div>}
     {loading ? <p role="status">Loading prep list…</p> : loadFailed ? <div><p>Unable to load this day’s prep. Retry before creating a list.</p><button type="button" onClick={() => setLoadRevision(current => current + 1)}>Retry prep load</button></div> : !prepList ?
       <form className="prep-form" onSubmit={createList}>
-        <fieldset disabled={!restaurantId || saving}>
+        <fieldset disabled={!restaurantId || saving || unconfirmedCreate}>
           <legend>Create this day’s list</legend>
           <label>List title <input required maxLength={150} value={title} onChange={event => setTitle(event.target.value)} /></label>
           <label>Tasks—one per line <textarea required rows={7} maxLength={15049} placeholder={"Portion chicken\nMake ranch\nSlice tomatoes"} value={taskText} onChange={event => setTaskText(event.target.value)} /></label>
