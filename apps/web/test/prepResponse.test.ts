@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readPrepList } from '../src/prepResponse.ts';
+import { readCreatedPrepList, readPrepList } from '../src/prepResponse.ts';
 
 const date = '2026-12-15';
 const list = { prep_list_id: '9007199254740993', prep_date: date, title: 'Morning prep', tasks: [{ prep_task_id: '9007199254740994', description: 'Portion dough', position: 0, is_complete: false }] };
@@ -23,4 +23,9 @@ test('malformed tasks and duplicate or unsafe IDs cannot become checked boxes or
     assert.throws(() => readPrepList({ prep_list: { ...list, tasks: [{ ...task, ...patch }] } }, date), /Unexpected prep list response/);
   }
   assert.throws(() => readPrepList({ prep_list: { ...list, tasks: [task, task] } }, date), /Unexpected prep list response/);
+});
+
+test('creation requires a nonempty saved list and never treats an empty-day read as an acknowledgement', () => {
+  assert.deepEqual(readCreatedPrepList({ prep_list: list }, date), list);
+  for (const data of [{ prep_list: null }, { prep_list: { ...list, tasks: [] } }, {}, { prep_list: { ...list, prep_date: '2026-12-17' } }]) assert.throws(() => readCreatedPrepList(data, date));
 });
