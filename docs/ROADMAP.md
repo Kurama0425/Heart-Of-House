@@ -107,3 +107,12 @@ list is reopened without another POST; a confirmed empty day permits explicit re
 Fifteen local frontend tests/build pass; full CI passed on 9e80f4c
 in run 49888973073 with real PostgreSQL and 19 browser workflows. Next: validate task-update
 acknowledgements and reconcile the frontend stack after authorized base merges.
+
+Prep task acknowledgement validation is implemented for review on
+fix/prep-task-acknowledgements, stacked on PR #22. Completion and wording changes
+require a matching saved task and requested value before confirmation. Failed
+completion reverts locally; failed wording keeps the draft. Explicit retries send
+the same absolute value, including after the server saved an unreadable result.
+Sixteen local frontend tests/build pass; full CI pending. Next: reconcile and test
+the complete frontend after authorized base merges; checklist acknowledgements
+remain a separate reliability slice.

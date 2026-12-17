@@ -1,6 +1,6 @@
 import { request } from "./request";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
-import { readCreatedPrepList, readPrepList } from "./prepResponse";
+import { readCreatedPrepList, readPrepList, readUpdatedPrepTask } from "./prepResponse";
 import type { PrepTask, PrepList } from "./prepResponse";
 
 
@@ -54,10 +54,12 @@ export function PrepLists({ apiUrl, restaurantId }: { apiUrl: string; restaurant
     setPrepList(current => current ? { ...current, tasks: current.tasks.map(item =>
       item.prep_task_id === task.prep_task_id ? { ...item, is_complete: next } : item) } : current);
     try {
-      await request(`${apiUrl}/api/v1/restaurants/${restaurantId}/prep-lists/tasks/${task.prep_task_id}`, {
+      const data = await request(`${apiUrl}/api/v1/restaurants/${restaurantId}/prep-lists/tasks/${task.prep_task_id}`, {
         method: "PATCH", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ is_complete: next })
       });
+      const saved = readUpdatedPrepTask(data, task.prep_task_id, { is_complete: next });
+      setPrepList(current => current ? { ...current, tasks: current.tasks.map(item => item.prep_task_id === task.prep_task_id ? saved : item) } : current);
     } catch (error) {
       setPrepList(current => current ? { ...current, tasks: current.tasks.map(item =>
         item.prep_task_id === task.prep_task_id ? task : item) } : current);
@@ -71,12 +73,13 @@ export function PrepLists({ apiUrl, restaurantId }: { apiUrl: string; restaurant
     if (mutationPending.current || !description.trim()) return;
     mutationPending.current = true; setSaving(true); setError("");
     try {
-      await request(`${apiUrl}/api/v1/restaurants/${restaurantId}/prep-lists/tasks/${task.prep_task_id}`, {
+      const data = await request(`${apiUrl}/api/v1/restaurants/${restaurantId}/prep-lists/tasks/${task.prep_task_id}`, {
         method: "PATCH", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ description: description.trim() })
       });
+      const saved = readUpdatedPrepTask(data, task.prep_task_id, { description: description.trim() });
       setPrepList(current => current ? { ...current, tasks: current.tasks.map(item =>
-        item.prep_task_id === task.prep_task_id ? { ...item, description: description.trim() } : item) } : current);
+        item.prep_task_id === task.prep_task_id ? saved : item) } : current);
       setEditing(null);
     } catch (error) { setError(error instanceof Error ? error.message : "Unable to edit task"); }
     finally { mutationPending.current = false; setSaving(false); }
