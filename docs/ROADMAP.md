@@ -109,10 +109,11 @@ in run 49888973073 with real PostgreSQL and 19 browser workflows. Next: validate
 acknowledgements and reconcile the frontend stack after authorized base merges.
 
 Prep task acknowledgement validation is implemented for review on
-fix/prep-task-acknowledgements, stacked on PR #22. Completion and wording changes
+PR #23 (fix/prep-task-acknowledgements), stacked on PR #22. Completion and wording changes
 require a matching saved task and requested value before confirmation. Failed
 completion reverts locally; failed wording keeps the draft. Explicit retries send
 the same absolute value, including after the server saved an unreadable result.
-Sixteen local frontend tests/build pass; full CI pending. Next: reconcile and test
+Sixteen local frontend tests/build pass; full CI passed on a527d7d
+in run 50142441539 with real PostgreSQL and 21 browser workflows. Next: reconcile and test
 the complete frontend after authorized base merges; checklist acknowledgements
 remain a separate reliability slice.
