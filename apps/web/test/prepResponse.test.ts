@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readCreatedPrepList, readPrepList } from '../src/prepResponse.ts';
+import { readCreatedPrepList, readPrepList, readUpdatedPrepTask } from '../src/prepResponse.ts';
 
 const date = '2026-12-15';
 const list = { prep_list_id: '9007199254740993', prep_date: date, title: 'Morning prep', tasks: [{ prep_task_id: '9007199254740994', description: 'Portion dough', position: 0, is_complete: false }] };
@@ -28,4 +28,17 @@ test('malformed tasks and duplicate or unsafe IDs cannot become checked boxes or
 test('creation requires a nonempty saved list and never treats an empty-day read as an acknowledgement', () => {
   assert.deepEqual(readCreatedPrepList({ prep_list: list }, date), list);
   for (const data of [{ prep_list: null }, { prep_list: { ...list, tasks: [] } }, {}, { prep_list: { ...list, prep_date: '2026-12-17' } }]) assert.throws(() => readCreatedPrepList(data, date));
+});
+
+test('task acknowledgements must match the string ID, requested value and complete task shape', () => {
+  const task = { ...list.tasks[0], is_complete: true, description: 'Slice tomatoes', completed_at: '2026-12-17T12:00:00Z' };
+  const original = structuredClone(task);
+  assert.deepEqual(readUpdatedPrepTask({ task }, task.prep_task_id, { is_complete: true }), task);
+  assert.deepEqual(readUpdatedPrepTask({ task }, task.prep_task_id, { description: 'Slice tomatoes' }), task);
+  for (const data of [{}, { task: null }, { task: { ...task, prep_task_id: '1' } }, { task: { ...task, is_complete: 'true' } }, { task: { ...task, position: '0' } }, { task: { ...task, description: null } }]) {
+    assert.throws(() => readUpdatedPrepTask(data, task.prep_task_id, { is_complete: true }), /could not be confirmed/);
+  }
+  assert.throws(() => readUpdatedPrepTask({ task }, task.prep_task_id, { is_complete: false }), /could not be confirmed/);
+  assert.throws(() => readUpdatedPrepTask({ task }, task.prep_task_id, { description: 'Chop tomatoes' }), /could not be confirmed/);
+  assert.deepEqual(task, original);
 });
